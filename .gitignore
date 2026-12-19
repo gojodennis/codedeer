@@ -1,0 +1,7 @@
+/target
+/.codedeer/
+/config.toml
+.env
+.env.*
+__pycache__/
+*.pyc

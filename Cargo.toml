@@ -1,0 +1,24 @@
+[package]
+name = "codedeer"
+authors = ["gojodennis"]
+description = "Investigate AI code review claims against Git changes and save recheckable evidence."
+repository = "https://github.com/gojodennis/codedeer"
+readme = "README.md"
+keywords = ["git", "code-review", "cli", "byok"]
+categories = ["command-line-utilities", "development-tools"]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+similar = "2"
+toml = "0.8"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,8 @@
+CodeDeer
+Copyright 2026 gojodennis
+
+Independent Rust implementation informed by Alibaba OpenCodeReview
+Copyright 2026 alibaba/open-code-review Contributors
+https://github.com/alibaba/open-code-review
+
+See UPSTREAM.md for the implementation history and LICENSE for Apache 2.0.

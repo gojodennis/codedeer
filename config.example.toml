@@ -1,0 +1,15 @@
+# Uncomment and edit for discovery. Omit api_key_env for keyless loopback.
+# [model]
+# provider = "openai-compatible"
+# base_url = "https://api.example.com/v1"
+# name = "your-model"
+# api_key_env = "CODEDEER_API_KEY"
+
+[review]
+max_requests = 10
+max_context_bytes = 64000
+max_response_bytes = 64000
+max_claims = 8
+max_tool_calls = 12
+max_seconds = 120
+ignore = []
