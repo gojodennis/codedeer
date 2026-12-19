@@ -1,8 +1,10 @@
 # ![CodeDeer](readme/assets/codedeer.png)
 
-**CodeDeer is a Rust CLI that checks AI review comments against your Git working tree.**
+**CodeDeer is an open-source CodeRabbit alternative for AI code review in your terminal.**
 
-A reviewer says a function can divide by zero. Can zero actually reach that line? CodeDeer looks for the failing path and any guard that blocks it. It saves the quoted lines, assumptions, and verdict in a receipt you can recheck after an edit.
+Review staged and unstaged changes before you push. Bring your own OpenAI-compatible model, or point CodeDeer at a local server.
+
+Can a function really divide by zero? CodeDeer looks for a path that lets zero through and any guard that blocks it. Each finding comes with a receipt you can recheck after an edit, including the quoted code, assumptions, and verdict.
 
 ## Try it without an API key
 
