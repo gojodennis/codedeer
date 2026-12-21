@@ -3,8 +3,8 @@
 Install stable Rust (edition 2024), Cargo and Git. Only the fixture harness needs Python (3.10+). It creates a temporary Git repository, makes a local baseline commit there, starts a scripted HTTP server on loopback, runs the binary and checks the results. No key or external inference is needed. The first Cargo build may fetch dependencies.
 
 ```sh
-git clone https://github.com/gojodennis/codedeer.git
-cd codedeer
+git clone https://github.com/gojodennis/CodeDeer.git
+cd CodeDeer
 ```
 
 ## PowerShell

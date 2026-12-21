@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 use crate::git::{Snapshot, hash, valid};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};

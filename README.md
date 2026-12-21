@@ -1,6 +1,6 @@
 # ![CodeDeer](readme/assets/codedeer.png)
 
-**CodeDeer is an open-source CodeRabbit alternative for AI code review in your terminal.**
+**CodeDeer is a source-available CodeRabbit alternative for AI code review in your terminal.**
 
 Review staged and unstaged changes before you push. Bring your own OpenAI-compatible model, or point CodeDeer at a local server.
 
@@ -11,8 +11,8 @@ Can a function really divide by zero? CodeDeer looks for a path that lets zero t
 You'll need Git, stable Rust with Cargo (edition 2024), and Python 3.10+ for the demo.
 
 ```sh
-git clone https://github.com/gojodennis/codedeer.git
-cd codedeer
+git clone https://github.com/gojodennis/CodeDeer.git
+cd CodeDeer
 cargo build --locked
 python fixtures/demo.py
 ```
@@ -29,4 +29,4 @@ I started with [Alibaba's OpenCodeReview](https://github.com/alibaba/open-code-r
 
 **[Open the CodeDeer guides →](readme/)** to configure your model, review your own repo, or verify an existing report.
 
-Built by [@gojodennis](https://github.com/gojodennis) · [Engineering notes](UPSTREAM.md) · [Apache 2.0](LICENSE)
+Built by [@gojodennis](https://github.com/gojodennis) · [Engineering notes](UPSTREAM.md) · [MITNC-1.0](LICENSE)

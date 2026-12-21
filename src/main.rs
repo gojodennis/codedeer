@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand, ValueEnum};
 use codedeer::{
@@ -19,7 +19,7 @@ use std::{
 #[command(
     version,
     about = "Investigate code review claims against tracked Git changes",
-    after_help = "CodeDeer by gojodennis | https://github.com/gojodennis/codedeer"
+    after_help = "CodeDeer by gojodennis | https://github.com/gojodennis/CodeDeer"
 )]
 struct Cli {
     #[command(subcommand)]

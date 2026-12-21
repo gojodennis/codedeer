@@ -22,6 +22,6 @@ Human-check each finding against the stated trigger. In the artifact directory c
 
 Windows, Rust 1.97.0, Python 3.13.9. Locked build, help, formatting, Clippy with warnings denied, ten Rust tests and the loopback demo passed. The scripted review yielded two supported, two contradicted and one unverified. Fixed imports added one supported pre-existing case. Fabricated quotes and zero tool budget left all six unverified. The demo also checked Markdown, offline explanation, re-investigation, freshness and zero requests for an empty diff.
 
-The [Linux CI run](https://github.com/gojodennis/codedeer/actions/runs/50517425712) also passed formatting, Clippy, tests, the locked build and the scripted demo. No paid model, upstream Go comparison or dedicated Python 3.14 run was performed. Go, Make and ocr were unavailable on the Windows host. The mock exercises the protocol and cannot establish review quality. The next useful experiment is a human-scored run with one real compatible model on these same snapshots.
+The [Linux CI run](https://github.com/gojodennis/CodeDeer/actions/runs/50517425712) also passed formatting, Clippy, tests, the locked build and the scripted demo. No paid model, upstream Go comparison or dedicated Python 3.14 run was performed. Go, Make and ocr were unavailable on the Windows host. The mock exercises the protocol and cannot establish review quality. The next useful experiment is a human-scored run with one real compatible model on these same snapshots.
 
 [Back to the guides](README.md)

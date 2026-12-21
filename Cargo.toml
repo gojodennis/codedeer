@@ -2,13 +2,13 @@
 name = "codedeer"
 authors = ["gojodennis"]
 description = "Investigate AI code review claims against Git changes and save recheckable evidence."
-repository = "https://github.com/gojodennis/codedeer"
+repository = "https://github.com/gojodennis/CodeDeer"
 readme = "README.md"
 keywords = ["git", "code-review", "cli", "byok"]
 categories = ["command-line-utilities", "development-tools"]
 version = "0.1.0"
 edition = "2024"
-license = "Apache-2.0"
+license-file = "LICENSE"
 
 [dependencies]
 anyhow = "1"

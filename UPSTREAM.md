@@ -1,7 +1,7 @@
 # Engineering reference
 
 Local fork gojodennis/open-code-review at 0ec4f613d66e1d291b7d424f154235bebafc58bb, based on https://github.com/alibaba/open-code-review.
-Copyright 2026 alibaba/open-code-review Contributors. See [Apache 2.0](LICENSE).
+Copyright 2026 alibaba/open-code-review Contributors. See [Apache 2.0](LICENSE-APACHE).
 
 CodeDeer is an independent Rust reimplementation by gojodennis. The prototype was developed in the fork's rust/ directory and separated into this repository with its own CLI, configuration and test harness. The original Go tree is unchanged. No icon assets are distributed here. The upstream icon notices remain in internal/viewer/static/icons/NOTICE and pages/public/provider-icons-NOTICE.txt in the reference tree. Alibaba does not sponsor or endorse this project.
 
