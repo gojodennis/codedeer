@@ -11,8 +11,4 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup component add rustfmt clippy
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      - run: cargo build --locked
-      - run: python3 fixtures/demo.py
+      - run: python3 scripts/pre_push.py

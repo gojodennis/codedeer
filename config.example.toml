@@ -3,6 +3,7 @@
 # provider = "openai-compatible"
 # base_url = "https://api.example.com/v1"
 # name = "your-model"
+# reasoning_effort = "high"  # Optional, for models that support it
 # api_key_env = "CODEDEER_API_KEY"
 
 [review]

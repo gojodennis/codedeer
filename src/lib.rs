@@ -2,4 +2,5 @@
 pub mod context;
 pub mod git;
 pub mod model;
+mod progress;
 pub mod review;

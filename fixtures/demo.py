@@ -63,21 +63,21 @@ REASONS = [
 ]
 
 
-def mock(data, fabricate):
+def mock(data, fabricate, omit_local=False):
     if "diff" in data:
         return {"claims": [c for c in CLAIMS if c["file"] != "existing.py"]}
     c = data["claim"]
     index = int(c["id"][1:]) - 1
     name = Path(c["file"]).stem
     verdict, line = CASES[name][-2:]
-    if not data["tool_results"]:
+    if not data["tool_results"] and not data.get("local_ids"):
         if name == "caller":
             return {"tool": "read_file", "path": "lookup.py", "start": 1, "end": 2}
         return {"tool": "find_references", "query": "return"}
     evidence = data["evidence"]
     reason = REASONS[index]
     refs = []
-    for e, n in [(evidence[0], line)] + ([(evidence[-1], 2)] if name == "caller" else []):
+    for e, n in [(evidence[0], line)] + ([(evidence[-1], 2)] if name == "caller" and not omit_local else []):
         refs.append(dict(id=e["id"], line=n, reason=reason,
                          quote="invented" if fabricate else e["lines"][str(n)]))
     unknown = verdict == "UNVERIFIED"
@@ -91,6 +91,7 @@ def mock(data, fabricate):
 
 class Handler(BaseHTTPRequestHandler):
     fabricate = False
+    omit_local = False
 
     def log_message(self, *_):
         pass
@@ -99,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
         assert self.path == "/v1/chat/completions"
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         data = json.loads(body["messages"][-1]["content"])
-        reply = json.dumps(mock(data, self.fabricate))
+        reply = json.dumps(mock(data, self.fabricate, self.omit_local))
         payload = json.dumps({"choices": [{"message": {"content": reply}}]}).encode()
         self.send_response(200)
         self.send_header("Content-Length", str(len(payload)))
@@ -177,6 +178,16 @@ max_context_bytes=200000
             version=subprocess.check_output(["ocr", "--version"], text=True).strip())))
     if server:
         assert raw["usage"]["requests"] == 1
+        assert reviewed["usage"]["requests"] == 10
+        assert verified["usage"]["requests"] == 11
+        caller = next(r for r in verified["receipts"] if r["claim"]["file"] == "caller.py")
+        assert caller["evidence"][-1]["file"] == "lookup.py"
+        assert caller["evidence"][-1]["lines"]["2"] == "    return None"
+        Handler.omit_local = True
+        missing = run("missing-citation", "verify", claims, code=2)
+        rejected = next(r for r in missing["receipts"] if r["claim"]["file"] == "caller.py")
+        assert rejected["error"] == "critic skipped investigation"
+        Handler.omit_local = False
         assert reviewed["counts"] == {"supported": 2, "contradicted": 2, "unverified": 1}
         for r in verified["receipts"]:
             assert r["decision"]["verdict"] == CASES[Path(r["claim"]["file"]).stem][-2]

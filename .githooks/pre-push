@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
+# Drain the refs supplied by Git before starting the checks.
+cat >/dev/null
+for interpreter in python python3; do
+    if "$interpreter" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
+        exec "$interpreter" scripts/pre_push.py
+    fi
+done
+echo "CodeDeer checks require Python 3.9 or newer on PATH." >&2
+exit 1

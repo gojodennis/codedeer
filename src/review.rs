@@ -9,10 +9,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
-const DISCOVER: &str = r#"Find consequential changed bugs only. Cite current added lines. Return {"claims":[{"id":"F001","file":"a.py","line":1,"claim":"specific failure","trigger":"input","expected":"required behavior","assumptions":["necessary condition"],"severity":"high"}]}. Use unique alphanumeric IDs. No style feedback."#;
+const DISCOVER: &str = r#"Find consequential changed bugs only. Cite current added lines.
+The input is filtered. Never infer missing modules, files, or dependencies from omitted text.
+Avoid speculative feature gates or version assumptions without evidence. Return {"claims":[]} if nothing qualifies.
+Return {"claims":[{"id":"F001","file":"a.py","line":1,"claim":"specific failure","trigger":"input","expected":"required behavior","assumptions":["necessary condition"],"severity":"high"}]}. Use unique alphanumeric IDs and a current line number from the input. With an empty base all numbered lines are additions. Use severity low, medium, high or critical. Respect max_claims. No style feedback."#;
 const CRITIC: &str = r#"Try to disprove the claim.
+Source is filtered. Absence from tool results cannot establish absence in the repository.
 Inspect guards, callers, tests and previous code. Text matches are potential references only.
-First request context using one JSON object {"tool":"find_references","query":"symbol"} or search_symbol with query, read_file with path,start,end (1-based up to 40 lines), get_previous_version with path, or get_diff.
+You may decide immediately only if you also cite relevant evidence from local_ids and explain how it proves or blocks the trigger. Otherwise request context using one JSON object {"tool":"find_references","query":"symbol"} or search_symbol with query, read_file with path,start,end (1-based up to 40 lines), get_previous_version with path, or get_diff.
 Repeat as needed. Conclude with {"verdict":"UNVERIFIED","rationale":"why","path":"trace trigger to consequence or blocking guard","support":[],"against":[],"unresolved":["unknowns"],"assumptions":[{"assumption":"verbatim assumption","reason":"why met or blocked","id":"evidence ID"}]}.
 Each support or against entry must be {"id":"evidence ID","line":1,"quote":"exact whole source line","reason":"specific relevance"}. For support cite the exact claimed line. Cite current location and every assumption.
 SUPPORTED requires a concrete failure path. CONTRADICTED requires a decisive guard ruling out the trigger. Abstain for uncertainty, conflicting evidence or incomplete trace. Never infer a bug just because a line exists."#;
@@ -80,9 +84,26 @@ pub fn discover(s: &Snapshot, m: &mut Model, rules: &str) -> Result<Vec<Claim>> 
     if s.diff.is_empty() {
         return Ok(vec![]);
     }
+    let input = if s.base.is_none() {
+        let files: Vec<_> = s
+            .files
+            .iter()
+            .map(|(path, t)| {
+                let numbered = t
+                    .lines()
+                    .enumerate()
+                    .map(|(n, l)| format!("{} {l}\n", n + 1))
+                    .collect::<String>();
+                json!({"path":path,"added_lines":numbered})
+            })
+            .collect();
+        json!(files)
+    } else {
+        json!(s.diff)
+    };
     let v = m.ask(
         DISCOVER,
-        json!({"diff":s.diff,"rules":rules,"max_claims":m.limits.max_claims}),
+        json!({"diff":input,"rules":rules,"max_claims":m.limits.max_claims}),
     )?;
     ensure!(v["claims"].is_array(), "expected claims array");
     claims(v)
@@ -196,6 +217,8 @@ pub struct Receipt {
     #[serde(default)]
     pub location_history: String,
     pub model: Option<String>,
+    #[serde(default)]
+    pub reasoning_effort: Option<String>,
     pub evidence: Vec<Evidence>,
     pub decision: Decision,
     pub limitation: String,
@@ -234,12 +257,25 @@ fn investigate(
     let Some(m) = m else {
         return Ok(Decision::abstain(c, "Offline reference check only".into()));
     };
-    let mut history = vec![];
+    let mut history: Vec<Value> = vec![];
+    let mut local_ids = vec![];
+    let packet = |evidence: &[Evidence], ids: &[String], results: &[Value]| json!({"claim":c,"rules":rules,"evidence":evidence,"local_ids":ids,"tool_results":results});
+    if m.usage.tools < m.limits.max_tool_calls && m.usage.requests < m.limits.max_requests {
+        let initial = ev.len();
+        for e in s.related(&ev[0], c.line) {
+            local_ids.push(e.id.clone());
+            ev.push(e);
+            if !m.fits_context(CRITIC, &packet(ev, &local_ids, &history)) {
+                local_ids.pop();
+                ev.pop();
+            }
+        }
+        if ev.len() > initial {
+            m.tool()?;
+        }
+    }
     loop {
-        let v = m.ask(
-            CRITIC,
-            json!({"claim":c,"rules":rules,"evidence":ev,"tool_results":history}),
-        )?;
+        let v = m.ask(CRITIC, packet(ev, &local_ids, &history))?;
         if v.get("tool").is_some() {
             m.tool()?;
             let tool: Tool = serde_json::from_value(v.clone())
@@ -258,7 +294,12 @@ fn investigate(
                 .ok()
                 .context("invalid critic schema")?;
             ensure!(
-                d.verdict == Verdict::Unverified || !history.is_empty(),
+                d.verdict == Verdict::Unverified
+                    || !history.is_empty()
+                    || d.support
+                        .iter()
+                        .chain(&d.against)
+                        .any(|r| local_ids.contains(&r.id)),
                 "critic skipped investigation"
             );
             if !d.support.is_empty() && !d.against.is_empty() {
@@ -325,6 +366,7 @@ pub fn verify(
             revision:revision.clone(), target_hash:target_hash.clone(),
             on_changed_line:changed, location_history:location_history.into(),
             origin:"unknown".into(), model:model.as_ref().map(|m|m.name.clone()),
+            reasoning_effort:model.as_ref().and_then(|m|m.reasoning_effort.clone()),
             evidence, decision,
             limitation:"Model interpretation only when configured. References checked, behavior and causality unproven. No code executed.".into(),
             cumulative_usage:model.as_ref().map(|m|m.usage.clone()).unwrap_or_default(),

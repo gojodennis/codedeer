@@ -222,6 +222,7 @@ impl Snapshot {
             git(root, &["symbolic-ref", "HEAD"], vec![])?;
         }
         let base = match base {
+            Some(":empty:") => None,
             Some(b) => Some(resolve(b).context("invalid base")?),
             None => head.clone(),
         };

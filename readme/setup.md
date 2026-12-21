@@ -25,4 +25,23 @@ unset CODEDEER_API_KEY
 
 Omit `--rules` unless the named file is tracked and allowed. Pass an exact repo-relative path with forward slashes. The file supplies optional intent as data. The tool never loads project provider settings automatically. Use `ignore = ["vendor", "private/settings.py"]` under `[review]` for exact paths or directory prefixes.
 
+## OpenCode Go
+
+For [OpenCode Go](https://opencode.ai/docs/console/go/), use a bare model ID from [the model catalog](https://opencode.ai/inference/go/v1/models). For example, to request Hy4 Flash with high reasoning, set the model section to
+
+```toml
+[model]
+provider = "openai-compatible"
+base_url = "https://opencode.ai/inference/go/openai/v1"
+name = "hy4-flash"
+reasoning_effort = "high"
+api_key_env = "CODEDEER_API_KEY"
+```
+
+Use the masked prompt above. The client sends `reasoning_effort` only when configured. Omit it for models that do not support the field.
+
+Use `codedeer review --all` for a full review of eligible tracked files against an empty tree. This sends more code to the model and can consume more of your allowance than a regular diff. Check your ignore list and context budget first. The terminal uses color when supported. Set `NO_COLOR=1` to disable it.
+
+While waiting for a model, the terminal shows the current request against the request cap, time spent on that request, and time left in the run budget. The spinner shows that CodeDeer is waiting. It cannot predict how long the provider will take. Use `--no-progress` to hide it. JSON, Markdown, and redirected output skip the animation automatically.
+
 [Back to the guides](README.md)

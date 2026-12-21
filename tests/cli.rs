@@ -117,7 +117,7 @@ fn http_failures() {
         let tmp = setup();
         let p = tmp.path();
         let server = TcpListener::bind("127.0.0.1:0").unwrap();
-        fs::write(p.join("settings.toml"),format!("[model]\nprovider='openai-compatible'\nname='test'\nbase_url='http://{}/v1'\napi_key_env='TEST_PROVIDER_KEY'",server.local_addr().unwrap())).unwrap();
+        fs::write(p.join("settings.toml"),format!("[model]\nprovider='openai-compatible'\nname='test'\nbase_url='http://{}/v1'\napi_key_env='TEST_PROVIDER_KEY'\nreasoning_effort='high'",server.local_addr().unwrap())).unwrap();
         let t = std::thread::spawn(move || {
             let (mut client, _) = server.accept().unwrap();
             let mut reader = BufReader::new(&client);
@@ -126,16 +126,27 @@ fn http_failures() {
                 assert!(reader.read_line(&mut headers).unwrap() > 0)
             }
             assert!(headers.contains("Bearer unique-credential-placeholder"));
+            assert!(headers.contains("user-agent: codedeer/"));
+            assert!(!headers.contains("x-opencode-session"));
             let len = headers
                 .lines()
                 .find_map(|l| l.strip_prefix("content-length: "))
                 .unwrap()
                 .parse()
                 .unwrap();
-            reader.read_exact(&mut vec![0; len]).unwrap();
+            let mut bytes = vec![0; len];
+            reader.read_exact(&mut bytes).unwrap();
+            let request: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(request["reasoning_effort"], "high");
+            let data: Value =
+                serde_json::from_str(request["messages"][1]["content"].as_str().unwrap()).unwrap();
+            assert_eq!(
+                data["diff"][0]["added_lines"],
+                "1 def f(x):\n2     return 1/x\n"
+            );
             write!(client,"HTTP/1.1 {status} reply\r\nContent-Length: {}\r\nLocation: http://127.0.0.1:1/\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
         });
-        let out = run(p, &["review"]);
+        let out = run(p, &["review", "--all"]);
         assert!(!format!("{out:?}").contains("unique-credential-placeholder"));
         let v = report(out, 2);
         assert_eq!(v["incomplete"], true);
@@ -229,4 +240,46 @@ fn replaced_by_symlink() {
     std::os::unix::fs::symlink("/etc/passwd", p.join("a.py")).unwrap();
     let v = report(run(p, &["verify", "claims.json"]), 2);
     assert_eq!(v["skipped"]["a.py"], "link");
+}
+#[test]
+fn clean_terminal_and_full_snapshot() {
+    let tmp = setup();
+    let p = tmp.path();
+    git(
+        p,
+        &[
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "base",
+        ],
+    );
+    let out = Command::new(env!("CARGO_BIN_EXE_codedeer"))
+        .current_dir(p)
+        .args([
+            "--config",
+            "settings.toml",
+            "--out",
+            "runs",
+            "verify",
+            "claims.json",
+            "--offline",
+        ])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(text.contains("CodeDeer  /  Verification") && text.contains("1 unverified"));
+    assert!(!text.contains('\x1b') && !text.contains("##") && !text.contains("{\"supported\""));
+    assert!(
+        !run(p, &["review", "--all", "--base", "HEAD"])
+            .status
+            .success()
+    );
+    let snap = codedeer::git::Snapshot::load(p, Some(":empty:"), &[], None).unwrap();
+    assert_eq!(snap.diff.len(), 1);
+    assert!(snap.head.is_some() && snap.base.is_none());
 }

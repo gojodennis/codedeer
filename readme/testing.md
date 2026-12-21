@@ -1,14 +1,14 @@
 # Reproduce checks and compare
 
-Run these checks from the CodeDeer repository root.
+Run the same checks as CI from the CodeDeer repository root.
 
 ```sh
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test
-cargo build --locked
-python fixtures/demo.py
+python scripts/pre_push.py
 ```
+
+Use Python 3.9+ (`python3` on some systems), Git and Rust with rustfmt and Clippy. The script checks formatting, runs Clippy and the Rust tests, builds the CLI and runs the mock review. It stops on the first failure. No API key or paid calls are needed.
+
+To run this automatically before each push, check for existing hooks first. If you already use a hook manager, add the command above there. Otherwise, on macOS or Linux run `chmod +x .githooks/pre-push`, then on any platform run `git config --local core.hooksPath .githooks`. Undo that setting with `git config --local --unset core.hooksPath`. The hook checks the current working tree, including uncommitted edits.
 
 The six labeled Python cases and triggers are defined before inference in [demo.py](../fixtures/demo.py). The changed division and cross-file caller are new bugs. The empty-list issue is pre-existing. A guard and harmless integer addition disprove imported claims. A plugin contract is unknown. Discovery-only uses `review --discovery-only`. The full run performs independent discovery with a critic. Verification uses fixed imports. For a paired comparison, also compare every candidate in the full report against just its supported subset.
 
